@@ -54,9 +54,37 @@ main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .btn.danger:hover { border-color: var(--bad); }
 .btn.danger.armed { width: auto; padding: 0 12px; gap: 6px; }
 .bar input { font-family: var(--mono); font-size: 13px; }
+#st { position: relative; }
+#st[data-tip]:hover::after, #st[data-tip]:focus-visible::after { content: attr(data-tip); position: absolute; right: 0; top: calc(100% + 6px); z-index: 10; white-space: nowrap; font-size: 12px; font-weight: 500; line-height: 1; padding: 6px 9px; border-radius: 6px; background: #0b0f11; color: var(--fg); border: 1px solid var(--line); box-shadow: 0 4px 14px rgba(0,0,0,.4); pointer-events: none; }
+#st.ico { display: inline-grid; place-items: center; width: 20px; height: 20px; margin-left: auto; }
+#st.ico svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+#st.spin { color: var(--muted); }
+#st.spin svg { animation: spin .8s linear infinite; }
+#st.ok { color: var(--ok); }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { #st.spin svg { animation-duration: 2.4s; } }
 #st { font-size: 12px; color: var(--muted); min-height: 16px; margin-left: auto; }
 #st.err { color: var(--bad); }
 #st.ok { color: var(--ok); }
+.md { flex: 1; min-height: 0; overflow: auto; padding: 14px 16px 40px; line-height: 1.6; font-size: 14px; overflow-wrap: anywhere; }
+.md > :first-child { margin-top: 0; }
+.md h1, .md h2, .md h3, .md h4 { line-height: 1.25; margin: 1.2em 0 .5em; }
+.md h1 { font-size: 1.5em; } .md h2 { font-size: 1.25em; } .md h3 { font-size: 1.1em; }
+.md h1, .md h2 { border-bottom: 1px solid var(--line); padding-bottom: .25em; }
+.md p, .md ul, .md ol, .md pre, .md blockquote, .md table { margin: 0 0 .9em; }
+.md ul, .md ol { padding-left: 1.4em; }
+.md li > ul, .md li > ol { margin: 0; }
+.md a { color: var(--accent); }
+.md code { font-family: var(--mono); font-size: .9em; background: var(--surface); border: 1px solid var(--line); border-radius: 4px; padding: .1em .35em; }
+.md pre { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; overflow: auto; }
+.md pre code { background: none; border: 0; padding: 0; }
+.md blockquote { border-left: 3px solid var(--line); margin-left: 0; padding-left: 12px; color: var(--muted); }
+.md table { border-collapse: collapse; display: block; overflow: auto; }
+.md th, .md td { border: 1px solid var(--line); padding: 4px 8px; }
+.md hr { border: 0; border-top: 1px solid var(--line); margin: 1.2em 0; }
+.md img { max-width: 100%; }
+.md input[type="checkbox"] { width: auto; height: auto; padding: 0; margin: 0 .45em 0 0; vertical-align: middle; }
+.md li:has(> input[type="checkbox"]) { list-style: none; margin-left: -1.3em; }
 .none { margin: auto; color: var(--muted); text-align: center; }
 </style>
 <aside>
@@ -110,10 +138,24 @@ const ago = (t) => { const s = (Date.now() - t) / 1000; return s < 60 ? "now" : 
 
 const view = (v) => { document.body.dataset.view = v; };
 view("list");
-let ed = null;
+let ed = null, syncTog = () => {};
 let pads = [], dir = "", cur = null /* {name, mtime, dirty} */, texts = new Map(), timer = 0, armed = 0;
 
-const status = (msg, cls = "") => { const s = $("st"); if (s) { s.textContent = msg; s.className = cls; } };
+// Saving states show as icons (spinner while unsaved or saving, check when saved); everything else is text.
+const STATE_ICON = {
+  "Unsaved…": ["spin", '<svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-6.2-8.55"/></svg>', "Saving…"],
+  "Saving…": ["spin", '<svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-6.2-8.55"/></svg>', "Saving…"],
+  "Saved": ["ok", '<svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>', "All changes saved"],
+};
+const status = (msg, cls = "") => {
+  const s = $("st"); if (!s) return;
+  const i = STATE_ICON[msg];
+  s.className = i ? "ico " + i[0] : cls;
+  s.tabIndex = i ? 0 : -1;
+  if (i) s.dataset.tip = i[2]; else delete s.dataset.tip;
+  s.setAttribute("aria-label", i ? i[2] : msg);
+  if (i) s.innerHTML = i[1]; else s.textContent = msg;
+};
 
 async function refresh() {
   const r = await api("GET", "/pads");
@@ -182,7 +224,7 @@ function drawEditor(content) {
   const name = el("input", { id: "rn", value: cur.name, spellcheck: false, "aria-label": "File name" });
   name.onchange = async () => {
     await flush();
-    try { const r = await api("POST", "/pad/rename", { name: cur.name, to: name.value }); cur.name = r.name; name.value = r.name; ed.setName(cur.name); await refresh(); status("Renamed", "ok"); }
+    try { const r = await api("POST", "/pad/rename", { name: cur.name, to: name.value }); cur.name = r.name; name.value = r.name; ed.setName(cur.name); syncTog(); await refresh(); status("Renamed", "ok"); }
     catch (e) { name.value = cur.name; status(e.message, "err"); }
   };
   const back = el("button", { className: "btn icon", innerHTML: ICON.back, title: "Back", "aria-label": "Back to list" });
@@ -197,7 +239,18 @@ function drawEditor(content) {
     try { await api("DELETE", "/pad", null, { name: cur.name }); cur = null; view("list"); await refresh(); }
     catch (e) { status(e.message, "err"); }
   };
-  main.append(el("div", { className: "bar" }, el("div", { className: "r1" }, back, name, del), el("div", { className: "r2" }, copy, el("span", { id: "st" }))), host);
+  const isMd = () => /\.(md|markdown)$/i.test(cur.name);
+  const prev = el("div", { className: "md", hidden: true });
+  const tog = el("button", { className: "btn", textContent: "Preview", title: "Toggle rendered Markdown" });
+  const showPreview = (on) => {
+    tog.textContent = on ? "Edit" : "Preview";
+    host.hidden = on; prev.hidden = !on;
+    if (on) prev.innerHTML = ScratchEditor.render(ed.value()); else ed.focus();
+  };
+  tog.onclick = () => showPreview(prev.hidden);
+  syncTog = () => { tog.hidden = !isMd(); if (tog.hidden && !prev.hidden) showPreview(false); };
+  tog.hidden = !isMd();
+  main.append(el("div", { className: "bar" }, el("div", { className: "r1" }, back, name, del), el("div", { className: "r2" }, copy, tog, el("span", { id: "st" }))), host, prev);
   ed = ScratchEditor.create(host, {
     doc: content, name: cur.name, onSave: flush,
     onChange: () => { cur.dirty = true; status("Unsaved…"); clearTimeout(timer); timer = setTimeout(flush, 700); },

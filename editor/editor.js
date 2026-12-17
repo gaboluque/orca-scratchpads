@@ -12,6 +12,8 @@ import { sql } from "@codemirror/lang-sql";
 import { json } from "@codemirror/lang-json";
 import { ruby } from "@codemirror/legacy-modes/mode/ruby";
 import { shell } from "@codemirror/legacy-modes/mode/shell";
+import { marked } from "marked";
+import DOMPurify from "dompurify";
 import { oneDarkHighlightStyle } from "@codemirror/theme-one-dark";
 
 const LANGS = {
@@ -59,4 +61,7 @@ function create(parent, { doc, name, onChange, onSave }) {
     destroy: () => view.destroy(),
   };
 }
-window.ScratchEditor = { create };
+// Markdown to sanitized HTML for the preview. Links open outside the frame.
+DOMPurify.addHook("afterSanitizeAttributes", (n) => { if (n.tagName === "A") { n.setAttribute("target", "_blank"); n.setAttribute("rel", "noopener noreferrer"); } });
+const render = (md) => DOMPurify.sanitize(marked.parse(md, { gfm: true, breaks: true }), { USE_PROFILES: { html: true } });
+window.ScratchEditor = { create, render };

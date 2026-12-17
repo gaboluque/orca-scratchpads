@@ -11,6 +11,7 @@ Use it as a scratch notepad while you work: jot a note, paste a shell or Ruby sc
 - **Plain files.** Everything lives in `~/Scratchpads` (configurable). Nothing is hidden in app storage.
 - **Any file type.** `.md` by default, plus `.sh`, `.py`, `.rb`, `.ts`, `.sql`, `.json`, `.txt`, or type your own extension.
 - **A real code editor.** Powered by [CodeMirror 6](https://codemirror.net): syntax coloring for Markdown, Ruby, Python, shell, TypeScript, SQL and JSON, language-aware auto-indent and dedent (`end`, `}` and `fi` snap back), bracket auto-close, Markdown list continuation, undo/redo and Cmd/Ctrl+F search. Bundled into the plugin, so no network is needed.
+- **Markdown preview.** A Preview button on `.md` files toggles a rendered view (sanitized, so scripts in a note never run).
 - **Autosave.** Saves a moment after you stop typing, and on `Cmd/Ctrl+S`. It refuses to overwrite a file that changed outside the panel.
 - **Search** across file names and contents, newest first, with a text preview.
 - **Quick actions.** Rename from the header, **Copy path** to hand a script or note to a shell or agent, and a red trash icon (on row hover, or in the editor) that asks "Delete?" before it deletes.
