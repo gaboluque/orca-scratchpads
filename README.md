@@ -1,10 +1,13 @@
-# Scratchpads
+# Orca Scratchpads: a scratchpad plugin for Orca
 
-**Throwaway notes, scripts and snippets for Orca, one tap away in the sidebar.**
+**Orca Scratchpads is a plugin for the Orca app that adds a scratchpad to the sidebar: quick, disposable notes, scripts and code snippets, stored as plain Markdown and code files.**
 
-Every scratchpad is a plain file in one folder. No database, no sync, no lock-in: your shell, your editor and your agents can all read them, and when you are done you delete the file.
+Use it as a scratch notepad while you work: jot a note, paste a shell or Ruby script, draft a SQL query, keep a snippet for an agent, then delete it when you are done. Every scratchpad is a plain file in one folder. No database, no sync, no lock-in: your shell, your editor and your coding agents can all read the files.
+
+> Keywords: Orca plugin, Orca scratchpad, Orca scratchpads, scratch notes, temporary notes, throwaway scripts, code snippets, Markdown notes, sidebar notepad.
 
 ## Features
+
 
 - **Sidebar-first.** A single-column, mobile-style UI built for Orca's narrow right sidebar: a list screen and an editor screen with a back icon.
 - **Plain files.** Everything lives in `~/Scratchpads` (configurable). Nothing is hidden in app storage.
@@ -35,6 +38,23 @@ Approving grants the plugin its own worker process and access to its own setting
 | Setting | Default | What it does |
 | --- | --- | --- |
 | Scratchpads folder | `~/Scratchpads` | Where the files live. A leading `~` is expanded. Created on first use. |
+
+## FAQ
+
+**What is Orca Scratchpads?**
+A plugin that adds a scratchpad panel to the Orca right sidebar, for temporary notes, scripts and snippets.
+
+**Where are my scratchpads saved?**
+As regular files in `~/Scratchpads`, or in the folder you set in the plugin settings.
+
+**Which file types does it support?**
+Markdown (default), shell, Python, Ruby, TypeScript, SQL, JSON and plain text, with syntax coloring. Any other extension works as plain text.
+
+**Does it sync or upload anything?**
+No. It makes no network calls and only touches the scratchpads folder.
+
+**How do I install the Orca scratchpad plugin?**
+See [Install](#install).
 
 ## Good to know
 
