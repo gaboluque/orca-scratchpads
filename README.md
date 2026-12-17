@@ -4,8 +4,6 @@
 
 Use it as a scratch notepad while you work: jot a note, paste a shell or Ruby script, draft a SQL query, keep a snippet for an agent, then delete it when you are done. Every scratchpad is a plain file in one folder. No database, no sync, no lock-in: your shell, your editor and your coding agents can all read the files.
 
-> Keywords: Orca plugin, Orca scratchpad, Orca scratchpads, scratch notes, temporary notes, throwaway scripts, code snippets, Markdown notes, sidebar notepad.
-
 ## Features
 
 
