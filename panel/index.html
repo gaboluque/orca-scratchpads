@@ -9,14 +9,9 @@
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; }
 body { background: var(--bg); color: var(--fg); font: 13px/1.45 var(--font); overflow: hidden; }
-button, input, select, .ed { position: relative; flex: 1; min-height: 0; background: var(--bg); }
-.ed pre, .ed textarea { position: absolute; inset: 0; margin: 0; width: 100%; height: 100%; border: 0; padding: 12px; font: 13px/1.55 var(--mono); tab-size: 2; white-space: pre-wrap; overflow-wrap: anywhere; word-break: normal; overflow: auto; scrollbar-width: none; letter-spacing: 0; }
-.ed pre::-webkit-scrollbar, .ed textarea::-webkit-scrollbar { display: none; }
-.ed pre { pointer-events: none; color: var(--fg); }
-.ed textarea { resize: none; background: transparent; color: transparent; caret-color: var(--fg); outline: none; }
-.ed textarea::selection { background: #3d4f66; color: transparent; }
-.ed textarea::placeholder { color: var(--muted); }
-.k { color: #c792ea; } .s { color: #9ece6a; } .n { color: #ff9e64; } .c { color: #6b7a85; font-style: italic; } .h { color: var(--accent); font-weight: 600; } .y { color: #7dcfff; }
+button, input, select, textarea { font: inherit; color: inherit; }
+.ed { flex: 1; min-height: 0; background: var(--bg); }
+.ed .cm-editor { height: 100%; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 aside, main { height: 100%; width: 100%; flex-direction: column; min-height: 0; min-width: 0; }
 aside { display: flex; background: var(--surface); }
@@ -50,7 +45,9 @@ input, select { background: var(--bg); border: 1px solid var(--line); border-rad
 main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .bar { display: grid; gap: 8px; padding: 10px; border-bottom: 1px solid var(--line); background: var(--surface); }
 .bar .r1 { display: grid; grid-template-columns: auto minmax(0,1fr) auto; gap: 6px; }
-.bar .r2 { display: flex; align-items: center; gap: 10px; }
+.bar .r2 { display: flex; align-items: center; justify-content: flex-start; gap: 10px; }
+.bar .r2 .btn { flex: 0 0 auto; width: auto; height: 26px; padding: 0 10px; font-size: 12px; border-radius: 6px; color: var(--muted); }
+.bar .r2 .btn:hover { color: var(--fg); }
 .btn.icon { width: 36px; padding: 0; display: inline-grid; place-items: center; }
 .btn.icon svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .btn.danger { color: var(--bad); border-color: #5a2a26; }
@@ -60,7 +57,6 @@ main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 #st { font-size: 12px; color: var(--muted); min-height: 16px; margin-left: auto; }
 #st.err { color: var(--bad); }
 #st.ok { color: var(--ok); }
-textarea { flex: 1; width: 100%; resize: none; border: 0; background: var(--bg); padding: 12px; font: 13px/1.55 var(--mono); tab-size: 2; outline: none; }
 .none { margin: auto; color: var(--muted); text-align: center; }
 </style>
 <aside>
@@ -76,6 +72,7 @@ textarea { flex: 1; width: 100%; resize: none; border: 0; background: var(--bg);
   <ul id="list" role="listbox"></ul>
 </aside>
 <main id="main"></main>
+<script src="editor.js"></script>
 <script>
 (() => {
   // Plugin glue: /api/* calls go to the worker.
@@ -108,47 +105,12 @@ const ICON = {
   back: '<svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg>',
   trash: '<svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg>',
 };
-// Tiny highlighter: one regex per language family. Groups: 1 comment, 2 string, 3 number, 4 symbol/heading, 5 word.
-const KW = {
-  rb: "def end class module if elsif else unless while until for in do begin rescue ensure return yield self nil true false and or not then case when require include extend attr_accessor puts",
-  py: "def class if elif else while for in return import from as with try except finally raise lambda None True False and or not pass yield async await is global",
-  sh: "if then else elif fi for while do done case esac function in return export local echo cd set exit",
-  ts: "const let var function return if else for while of in new class extends import export from default async await type interface true false null undefined this try catch throw switch case break",
-  sql: "select from where join left right inner outer on group by order limit insert into values update set delete create table alter drop and or not null as distinct having union is in like",
-  json: "true false null",
-};
-const COMMENT = { rb: "#.*", py: "#.*", sh: "#.*", ts: "\\/\\/.*|\\/\\*[\\s\\S]*?\\*\\/", sql: "--.*", json: "(?!)", txt: "(?!)" };
-const rxCache = {};
-const esc = (t) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-function highlight(text, name) {
-  const ext = (name.split(".").pop() || "").toLowerCase();
-  let rx, cls;
-  if (ext === "md" || ext === "markdown") {
-    rx = rxCache.md ||= /(```.*$)|(`[^`\n]+`)|(\*\*[^*\n]+\*\*)|(^#{1,6}\s.*$)|(^\s*(?:[-*+]|\d+\.)\s)/gm;
-    cls = ["", "c", "s", "k", "h", "y"];
-  } else if (ext in KW || ext === "txt") {
-    rx = rxCache[ext] ||= new RegExp("(" + COMMENT[ext] + ")|(\"(?:\\\\.|[^\"\\\\\\n])*\"|'(?:\\\\.|[^'\\\\\\n])*'|`[^`]*`)|(\\b\\d+(?:\\.\\d+)?\\b)|(" + (ext === "rb" ? ":[A-Za-z_]\\w*|@{1,2}\\w+|" : ext === "sh" ? "\\$\\w+|\\$\\{[^}]*\}|" : "") + "(?!))|(\\b[A-Za-z_]\\w*\\b)", ext === "sql" ? "gi" : "g");
-    cls = ["", "c", "s", "n", "y", "w"];
-  } else return esc(text);
-  const kw = new Set((KW[ext] || "").split(" "));
-  let out = "", last = 0, m;
-  rx.lastIndex = 0;
-  while ((m = rx.exec(text))) {
-    if (m[0] === "") { rx.lastIndex++; continue; }
-    const g = m.findIndex((v, i) => i > 0 && v !== undefined);
-    let c = cls[g];
-    if (c === "w") c = kw.has(ext === "sql" ? m[0].toLowerCase() : m[0]) ? "k" : "";
-    out += esc(text.slice(last, m.index)) + (c ? '<span class="' + c + '">' + esc(m[0]) + "</span>" : esc(m[0]));
-    last = m.index + m[0].length;
-  }
-  return out + esc(text.slice(last));
-}
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const ago = (t) => { const s = (Date.now() - t) / 1000; return s < 60 ? "now" : s < 3600 ? Math.floor(s / 60) + "m" : s < 86400 ? Math.floor(s / 3600) + "h" : Math.floor(s / 86400) + "d"; };
 
 const view = (v) => { document.body.dataset.view = v; };
 view("list");
-let repaint = () => {};
+let ed = null;
 let pads = [], dir = "", cur = null /* {name, mtime, dirty} */, texts = new Map(), timer = 0, armed = 0;
 
 const status = (msg, cls = "") => { const s = $("st"); if (s) { s.textContent = msg; s.className = cls; } };
@@ -188,12 +150,12 @@ function renderList() {
 async function flush() {
   clearTimeout(timer);
   if (!cur || !cur.dirty) return;
-  const ta = $("ta"); if (!ta) return;
-  const { name } = cur, content = ta.value;
+  if (!ed) return;
+  const { name } = cur, content = ed.value();
   status("Saving…");
   try {
     const r = await api("PUT", "/pad", { name, content, baseMtime: cur.mtime });
-    if (cur && cur.name === name) { cur.mtime = r.mtime; if (ta.value === content) cur.dirty = false; }
+    if (cur && cur.name === name) { cur.mtime = r.mtime; if (ed && ed.value() === content) cur.dirty = false; }
     const p = pads.find((x) => x.name === name);
     if (p) { p.mtime = r.mtime; p.preview = content.replace(/\s+/g, " ").trim().slice(0, 160); pads.sort((a, b) => b.mtime - a.mtime); renderList(); }
     status("Saved", "ok");
@@ -215,11 +177,12 @@ async function open(name) {
 }
 
 function drawEditor(content) {
-  const main = $("main"); main.textContent = "";
+  const main = $("main"); if (ed) ed.destroy(); main.textContent = "";
+  const host = el("div", { className: "ed" });
   const name = el("input", { id: "rn", value: cur.name, spellcheck: false, "aria-label": "File name" });
   name.onchange = async () => {
     await flush();
-    try { const r = await api("POST", "/pad/rename", { name: cur.name, to: name.value }); cur.name = r.name; name.value = r.name; repaint(); await refresh(); status("Renamed", "ok"); }
+    try { const r = await api("POST", "/pad/rename", { name: cur.name, to: name.value }); cur.name = r.name; name.value = r.name; ed.setName(cur.name); await refresh(); status("Renamed", "ok"); }
     catch (e) { name.value = cur.name; status(e.message, "err"); }
   };
   const back = el("button", { className: "btn icon", innerHTML: ICON.back, title: "Back", "aria-label": "Back to list" });
@@ -234,19 +197,12 @@ function drawEditor(content) {
     try { await api("DELETE", "/pad", null, { name: cur.name }); cur = null; view("list"); await refresh(); }
     catch (e) { status(e.message, "err"); }
   };
-  const ta = el("textarea", { id: "ta", value: content, spellcheck: false, placeholder: "Write here. Saves on its own." });
-  const pre = el("pre", { "aria-hidden": "true" });
-  const paint = () => { pre.innerHTML = highlight(ta.value, cur.name) + "\n"; pre.scrollTop = ta.scrollTop; };
-  repaint = paint;
-  ta.onscroll = () => { pre.scrollTop = ta.scrollTop; };
-  ta.oninput = () => { paint(); cur.dirty = true; status("Unsaved…"); clearTimeout(timer); timer = setTimeout(flush, 700); };
-  ta.onkeydown = (e) => {
-    if (e.key === "Tab") { e.preventDefault(); ta.setRangeText("  ", ta.selectionStart, ta.selectionEnd, "end"); ta.oninput(); }
-    if ((e.metaKey || e.ctrlKey) && e.key === "s") { e.preventDefault(); flush(); }
-  };
-  main.append(el("div", { className: "bar" }, el("div", { className: "r1" }, back, name, del), el("div", { className: "r2" }, copy, el("span", { id: "st" }))), el("div", { className: "ed" }, pre, ta));
-  paint();
-  ta.focus();
+  main.append(el("div", { className: "bar" }, el("div", { className: "r1" }, back, name, del), el("div", { className: "r2" }, copy, el("span", { id: "st" }))), host);
+  ed = ScratchEditor.create(host, {
+    doc: content, name: cur.name, onSave: flush,
+    onChange: () => { cur.dirty = true; status("Unsaved…"); clearTimeout(timer); timer = setTimeout(flush, 700); },
+  });
+  ed.focus();
 }
 
 $("new").onsubmit = async (e) => {
