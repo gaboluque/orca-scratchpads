@@ -1,0 +1,38 @@
+{
+  "manifestVersion": 2,
+  "id": "scratchpads",
+  "name": "Scratchpads",
+  "version": "0.1.0",
+  "description": "Throwaway notes, scripts and snippets as plain files in one folder. Create, edit, search and delete them from a panel.",
+  "license": "MIT",
+  "engines": {
+    "orca": ">=1.4.259"
+  },
+  "execution": "trusted-worker",
+  "pluginApi": 1,
+  "main": "src/worker.ts",
+  "contributes": {
+    "settings": [
+      {
+        "key": "directory",
+        "title": "Scratchpads folder",
+        "description": "Where the files live. Empty: ~/Scratchpads. A leading ~ is expanded. Created on first use.",
+        "type": "string",
+        "default": ""
+      }
+    ],
+    "panels": [
+      {
+        "id": "scratchpads",
+        "title": "Scratchpads",
+        "icon": "file-text",
+        "entry": "panel/index.html"
+      }
+    ]
+  },
+  "capabilities": [
+    {
+      "kind": "settings:own"
+    }
+  ]
+}
